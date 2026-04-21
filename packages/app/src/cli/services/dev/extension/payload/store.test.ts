@@ -56,7 +56,6 @@ describe('getExtensionsPayloadStoreRawPayload()', () => {
       extensions: [{mock: 'extension-payload'}, {mock: 'extension-payload'}, {mock: 'extension-payload'}],
     })
   })
-
 })
 
 describe('ExtensionsPayloadStore()', () => {
@@ -417,5 +416,4 @@ describe('ExtensionsPayloadStore()', () => {
       expect(onUpdateSpy).not.toHaveBeenCalled()
     })
   })
-
 })

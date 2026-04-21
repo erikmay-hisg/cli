@@ -3504,7 +3504,6 @@ value = true
       })
     })
   })
-
 })
 
 describe('loadOpaqueApp', () => {

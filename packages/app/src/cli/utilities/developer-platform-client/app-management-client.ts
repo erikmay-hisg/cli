@@ -1244,7 +1244,6 @@ function createAppVars(
             ...(scopesArray && {scopes: scopesArray.map((scope) => scope.trim()).join(',')}),
           },
         },
-
       ],
     },
   }
