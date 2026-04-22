@@ -41,7 +41,7 @@ export async function fileServerMiddleware(event: H3Event, options: {filePath: s
     return sendError(event, {statusCode: 404, statusMessage: `Not Found: ${filePath}`})
   }
 
-  const fileContent = await readFile(filePath)
+  const fileContent = await readFile(filePath, {})
   const extensionToContent = {
     '.ico': 'image/x-icon',
     '.html': 'text/html',
@@ -79,16 +79,35 @@ export function getExtensionAssetMiddleware({getExtensions}: GetExtensionsMiddle
     }
 
     const resolvedExtensionDirectory = resolvePath(extension.directory)
-    const builtAssetPath = joinPath(
-      dirname(joinPath(resolvedExtensionDirectory, extension.outputRelativePath)),
-      assetPath,
-    )
+    const sourceAssetPath = joinPath(resolvedExtensionDirectory, assetPath)
 
-    // Try the build output directory first (for compiled assets like dist/handle.js),
-    // then fall back to the extension's source directory (for static assets like tools, instructions).
-    const filePath = (await fileExists(builtAssetPath))
-      ? builtAssetPath
-      : joinPath(resolvedExtensionDirectory, assetPath)
+    // Candidate locations to try, in order:
+    // 1. Build output directory (for compiled assets like dist/handle.js)
+    // 2. Extension source directory (for assets at the root like tools, instructions)
+    // 3. Per-extension-point static asset folders (declared via the `assets` config key).
+    //    Mirrors how the admin spec's `static_root` serves a whole directory.
+    const candidates: string[] = [
+      joinPath(dirname(joinPath(resolvedExtensionDirectory, extension.outputRelativePath)), assetPath),
+      sourceAssetPath,
+    ]
+
+    const config = extension.configuration as {extension_points?: unknown}
+    const extensionPoints = Array.isArray(config.extension_points) ? config.extension_points : []
+    for (const ep of extensionPoints) {
+      const assetsDir = (ep as {assets?: unknown} | null)?.assets
+      if (typeof assetsDir === 'string' && assetsDir !== '') {
+        candidates.push(joinPath(resolvedExtensionDirectory, assetsDir, assetPath))
+      }
+    }
+
+    let filePath: string = sourceAssetPath
+    for (const candidate of candidates) {
+      // eslint-disable-next-line no-await-in-loop
+      if (await fileExists(candidate)) {
+        filePath = candidate
+        break
+      }
+    }
 
     if (!filePath.startsWith(resolvedExtensionDirectory)) {
       return sendError(event, {statusCode: 403, statusMessage: 'Path traversal is not allowed'})

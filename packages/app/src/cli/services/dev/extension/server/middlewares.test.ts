@@ -133,7 +133,7 @@ describe('fileServerMiddleware()', async () => {
       })
 
       expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/html')
-      expect(result).toBe('<html></html>')
+      expect(result?.toString()).toBe('<html></html>')
     })
   })
 
@@ -166,7 +166,7 @@ describe('fileServerMiddleware()', async () => {
       })
 
       expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', contentType)
-      expect(result).toBe(fileContent)
+      expect(result?.toString()).toBe(fileContent)
     })
   })
 
@@ -183,7 +183,7 @@ describe('fileServerMiddleware()', async () => {
       })
 
       expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/plain')
-      expect(result).toBe('Content for bar.foo')
+      expect(result?.toString()).toBe('Content for bar.foo')
     })
   })
 })
@@ -244,7 +244,7 @@ describe('getExtensionAssetMiddleware()', () => {
       const result = await getExtensionAssetMiddleware(options)(event)
 
       expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/json')
-      expect(result).toBe('{"tools": []}')
+      expect(result?.toString()).toBe('{"tools": []}')
     })
   })
 
@@ -275,7 +275,7 @@ describe('getExtensionAssetMiddleware()', () => {
       const result = await getExtensionAssetMiddleware(options)(event)
 
       expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/javascript')
-      expect(result).toBe('compiled bundle content')
+      expect(result?.toString()).toBe('compiled bundle content')
     })
   })
 
@@ -306,7 +306,50 @@ describe('getExtensionAssetMiddleware()', () => {
       const result = await getExtensionAssetMiddleware(options)(event)
 
       // Built asset takes priority
-      expect(result).toBe('built content')
+      expect(result?.toString()).toBe('built content')
+    })
+  })
+
+  test('falls back to the extension point assets folder for static assets', async () => {
+    await inTemporaryDirectory(async (tmpDir: string) => {
+      const extension = await testUIExtension({
+        directory: tmpDir,
+        configuration: {
+          name: 'test-ui-extension',
+          type: 'ui_extension',
+          handle: 'test-ui-extension',
+          extension_points: [
+            {
+              target: 'admin.app.home.render',
+              module: './src/index.tsx',
+              assets: './assets',
+            },
+          ],
+        } as any,
+      })
+
+      const options = getOptions({
+        devOptions: {
+          extensions: [extension],
+        },
+      })
+
+      // Static asset lives under the extension-declared assets folder.
+      const assetsDir = joinPath(tmpDir, 'assets')
+      await mkdir(assetsDir)
+      await writeFile(joinPath(assetsDir, 'logo.png'), 'png-bytes')
+
+      const event = getMockEvent({
+        params: {
+          extensionId: extension.devUUID,
+          assetPath: 'logo.png',
+        },
+      })
+
+      const result = await getExtensionAssetMiddleware(options)(event)
+
+      expect(event.node.res.setHeader).toHaveBeenCalledWith('Content-Type', 'image/png')
+      expect(result?.toString()).toBe('png-bytes')
     })
   })
 })
