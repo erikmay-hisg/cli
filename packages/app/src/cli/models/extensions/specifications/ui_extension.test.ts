@@ -1195,6 +1195,10 @@ Please check the configuration in ${uiExtension.configurationPath}`),
     const nodeModulesPath = joinPath(tmpDir, 'node_modules', '@shopify', 'ui-extensions')
     await mkdir(nodeModulesPath)
 
+    const generatedTypesHelperPath = joinPath(nodeModulesPath, 'admin')
+    await mkdir(generatedTypesHelperPath)
+    await writeFile(joinPath(generatedTypesHelperPath, 'index.js'), '// Mock generated types helper exports')
+
     const targetPath = joinPath(nodeModulesPath, target)
     await mkdir(targetPath)
     await writeFile(joinPath(targetPath, 'index.js'), '// Mock UI extension target')
@@ -2063,8 +2067,8 @@ Please check the configuration in ${uiExtension.configurationPath}`),
         expect(typeDefinition).toContain('interface SearchProductsInput')
         expect(typeDefinition).toContain('interface SearchProductsOutput')
         expect(typeDefinition).toContain("name: 'search_products'")
-        expect(typeDefinition).toContain('interface GeneratedToolsConstraint<Tools>')
-        expect(typeDefinition).toContain("tools: Omit<NonNullable<Tools>, 'register'> & ShopifyTools")
+        expect(typeDefinition).toContain("import('@shopify/ui-extensions/admin').WithGeneratedTools<")
+        expect(typeDefinition).not.toContain('interface GeneratedToolsConstraint<Tools>')
       })
     })
 
@@ -2284,7 +2288,7 @@ Please check the configuration in ${uiExtension.configurationPath}`),
         // Entry point should have ShopifyTools
         const entryPointType = types.find((t) => t.includes('./src/index.jsx'))
         expect(entryPointType).toContain('ShopifyTools')
-        expect(entryPointType).toContain('tools: ShopifyTools')
+        expect(entryPointType).toContain("import('@shopify/ui-extensions/admin').WithGeneratedTools<")
 
         // Imported file should NOT have ShopifyTools
         const helperType = types.find((t) => t.includes('./src/utils/helper.js'))
@@ -2342,14 +2346,13 @@ Please check the configuration in ${uiExtension.configurationPath}`),
         expect(typeDefinition).toContain('interface CreateApplicationEmailIntentRequest')
         expect(typeDefinition).toContain(`action: 'create';`)
         expect(typeDefinition).toContain(`type: 'application/email';`)
-        expect(typeDefinition).toContain('interface ShopifyGeneratedIntentResponse<Data = unknown>')
-        expect(typeDefinition).toContain('interface ShopifyGeneratedIntentsApi<')
-        expect(typeDefinition).toContain('Request = unknown,')
-        expect(typeDefinition).toContain('ResponseData = unknown,')
-        expect(typeDefinition).toContain('type ShopifyGeneratedIntentVariants = ShopifyGeneratedIntentsApi<')
-        expect(typeDefinition).toContain('CreateApplicationEmailIntentRequest,')
+        expect(typeDefinition).not.toContain('interface ShopifyGeneratedIntentResponse<Data = unknown>')
+        expect(typeDefinition).not.toContain('interface ShopifyGeneratedIntentsApi<')
+        expect(typeDefinition).toContain('type ShopifyGeneratedIntentVariants =')
+        expect(typeDefinition).toContain("import('@shopify/ui-extensions/admin').ShopifyGeneratedIntentVariant<")
+        expect(typeDefinition).toContain('CreateApplicationEmailIntentRequest')
         expect(typeDefinition).toContain('CreateApplicationEmailIntentOutput')
-        expect(typeDefinition).toContain('WithGeneratedIntents<')
+        expect(typeDefinition).toContain("import('@shopify/ui-extensions/admin').WithGeneratedIntents<")
       })
     })
 
@@ -2400,11 +2403,12 @@ Please check the configuration in ${uiExtension.configurationPath}`),
         expect(types).toHaveLength(2)
 
         const entryPointType = types.find((t) => t.includes('./src/index.jsx'))
-        expect(entryPointType).toContain('ShopifyGeneratedIntentsApi')
+        expect(entryPointType).toContain('ShopifyGeneratedIntentVariants')
         expect(entryPointType).toContain('CreateApplicationEmailIntentRequest')
+        expect(entryPointType).toContain("import('@shopify/ui-extensions/admin').WithGeneratedIntents<")
 
         const helperType = types.find((t) => t.includes('./src/utils/helper.js'))
-        expect(helperType).not.toContain('ShopifyGeneratedIntentsApi')
+        expect(helperType).not.toContain('ShopifyGeneratedIntentVariants')
         expect(helperType).not.toContain('CreateApplicationEmailIntentRequest')
       })
     })

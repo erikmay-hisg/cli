@@ -55,17 +55,8 @@ interface CreateApplicationEmailIntentRequest {
   value?: CreateApplicationEmailIntentValue;
 }
 
-interface ShopifyGeneratedIntentResponse<Data = unknown> {
-  ok(data?: Data): Promise<void>;
-}
-
-interface ShopifyGeneratedIntentsApi<Request = unknown, ResponseData = unknown> {
-  request: Request;
-  response?: ShopifyGeneratedIntentResponse<ResponseData>;
-}
-
 type ShopifyGeneratedIntentVariants =
-  | ShopifyGeneratedIntentsApi<CreateApplicationEmailIntentRequest, CreateApplicationEmailIntentOutput>
+  | import('@shopify/ui-extensions/admin').ShopifyGeneratedIntentVariant<CreateApplicationEmailIntentRequest, CreateApplicationEmailIntentOutput>
 `)
   })
 
@@ -111,9 +102,9 @@ type ShopifyGeneratedIntentVariants =
     expect(result).toContain('type CreateApplicationEmailIntentOutput = unknown')
     expect(result).toContain('interface EditShopifyProductIntentRequest')
     expect(result).toContain('type EditShopifyProductIntentValue = string')
-    expect(result).toContain('response?: ShopifyGeneratedIntentResponse<ResponseData>;')
+    expect(result).not.toContain('ShopifyGeneratedIntentsApi')
     expect(result).toContain(
-      'ShopifyGeneratedIntentsApi<EditShopifyProductIntentRequest, EditShopifyProductIntentOutput>',
+      "import('@shopify/ui-extensions/admin').ShopifyGeneratedIntentVariant<EditShopifyProductIntentRequest, EditShopifyProductIntentOutput>",
     )
   })
 
@@ -192,7 +183,7 @@ interface ShopifyTools {
   /**
    * Gets a product by ID
    */
-  register(name: 'get_product', handler: (input: GetProductInput) => GetProductOutput | Promise<GetProductOutput>);
+  register(name: 'get_product', handler: (input: GetProductInput) => GetProductOutput | Promise<GetProductOutput>): () => void;
 }
 `)
   })
@@ -226,7 +217,7 @@ interface ShopifyTools {
   /**
    * A simple action
    */
-  register(name: 'simple_action', handler: (input: SimpleActionInput) => SimpleActionOutput | Promise<SimpleActionOutput>);
+  register(name: 'simple_action', handler: (input: SimpleActionInput) => SimpleActionOutput | Promise<SimpleActionOutput>): () => void;
 }
 `)
   })
@@ -296,11 +287,11 @@ interface ShopifyTools {
   /**
    * First tool
    */
-  register(name: 'tool_one', handler: (input: ToolOneInput) => ToolOneOutput | Promise<ToolOneOutput>);
+  register(name: 'tool_one', handler: (input: ToolOneInput) => ToolOneOutput | Promise<ToolOneOutput>): () => void;
   /**
    * Second tool
    */
-  register(name: 'tool_two', handler: (input: ToolTwoInput) => ToolTwoOutput | Promise<ToolTwoOutput>);
+  register(name: 'tool_two', handler: (input: ToolTwoInput) => ToolTwoOutput | Promise<ToolTwoOutput>): () => void;
 }
 `)
   })
@@ -351,7 +342,7 @@ interface ShopifyTools {
   /**
    * This description contains *\\/ which could break comments
    */
-  register(name: 'tool_with_special_desc', handler: (input: ToolWithSpecialDescInput) => ToolWithSpecialDescOutput | Promise<ToolWithSpecialDescOutput>);
+  register(name: 'tool_with_special_desc', handler: (input: ToolWithSpecialDescInput) => ToolWithSpecialDescOutput | Promise<ToolWithSpecialDescOutput>): () => void;
 }
 `)
   })
@@ -381,7 +372,7 @@ interface ShopifyTools {
    * Line two
    * Line three
    */
-  register(name: 'documented_tool', handler: (input: DocumentedToolInput) => DocumentedToolOutput | Promise<DocumentedToolOutput>);
+  register(name: 'documented_tool', handler: (input: DocumentedToolInput) => DocumentedToolOutput | Promise<DocumentedToolOutput>): () => void;
 }
 `)
   })
@@ -413,7 +404,7 @@ interface ShopifyTools {
   /**
    * A tool with snake case name
    */
-  register(name: 'my_snake_case_tool', handler: (input: MySnakeCaseToolInput) => MySnakeCaseToolOutput | Promise<MySnakeCaseToolOutput>);
+  register(name: 'my_snake_case_tool', handler: (input: MySnakeCaseToolInput) => MySnakeCaseToolOutput | Promise<MySnakeCaseToolOutput>): () => void;
 }
 `)
   })
@@ -484,7 +475,7 @@ interface ShopifyTools {
   /**
    * A tool with nested schema
    */
-  register(name: 'complex_tool', handler: (input: ComplexToolInput) => ComplexToolOutput | Promise<ComplexToolOutput>);
+  register(name: 'complex_tool', handler: (input: ComplexToolInput) => ComplexToolOutput | Promise<ComplexToolOutput>): () => void;
 }
 `)
   })
@@ -512,7 +503,7 @@ interface ShopifyTools {
   /**
    * Gets product info
    */
-  register(name: 'get-product-info', handler: (input: GetProductInfoInput) => GetProductInfoOutput | Promise<GetProductInfoOutput>);
+  register(name: 'get-product-info', handler: (input: GetProductInfoInput) => GetProductInfoOutput | Promise<GetProductInfoOutput>): () => void;
 }
 `)
   })
