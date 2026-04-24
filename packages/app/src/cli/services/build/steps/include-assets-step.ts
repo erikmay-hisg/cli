@@ -55,6 +55,7 @@ const ConfigKeyEntrySchema = z.object({
   destination: z.string().optional(),
   anchor: z.string().optional(),
   groupBy: z.string().optional(),
+  preserveFilePaths: z.boolean().default(false),
 })
 
 const InclusionEntrySchema = z.discriminatedUnion('type', [PatternEntrySchema, StaticEntrySchema, ConfigKeyEntrySchema])
@@ -130,6 +131,10 @@ export async function executeIncludeAssetsStep(
   // true conflicts (different sources, same basename) while allowing overwrites
   // from previous builds.
   const usedBasenames = new Set<string>()
+  // Output-relative paths of every file written by configKey entries in this
+  // build. Used by `preserveFilePaths` entries to detect cross-entry collisions
+  // (e.g. two different directory sources producing the same file).
+  const usedFiles = new Set<string>()
 
   // configKey entries run sequentially to avoid filesystem race conditions
   // when multiple entries target the same output directory.
@@ -147,6 +152,8 @@ export async function executeIncludeAssetsStep(
       context,
       destination: sanitizedDest,
       usedBasenames,
+      usedFiles,
+      preserveFilePaths: entry.preserveFilePaths,
     })
     result.pathMap.forEach((val, key) => aggregatedPathMap.set(key, val))
     configKeyCount += result.filesCopied
